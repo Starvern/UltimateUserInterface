@@ -4,7 +4,6 @@ import org.jetbrains.annotations.Nullable;
 import self.starvern.ultimateuserinterface.item.data.ItemFieldType;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class FieldManager
 {
