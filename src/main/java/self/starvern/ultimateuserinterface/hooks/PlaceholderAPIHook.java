@@ -10,13 +10,15 @@ import java.util.stream.Collectors;
 
 public class PlaceholderAPIHook
 {
+    private static final String PLUGIN_NAME = "PlaceholderAPI";
+
     /**
      * @return If PlaceholderAPI is installed.
      * @since 0.1.0
      */
     public static boolean isInstalled()
     {
-        return Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null;
+        return Bukkit.getPluginManager().getPlugin(PLUGIN_NAME) != null;
     }
 
     /**

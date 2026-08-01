@@ -1,6 +1,5 @@
 package self.starvern.ultimateuserinterface.api;
 
-import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.inventory.ClickType;
@@ -8,11 +7,8 @@ import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import self.starvern.ultimateuserinterface.lib.GuiItem;
-import self.starvern.ultimateuserinterface.lib.GuiPage;
-import self.starvern.ultimateuserinterface.lib.SlottedGuiItem;
-
-import java.util.Optional;
+import self.starvern.ultimateuserinterface.context.GuiContext;
+import self.starvern.ultimateuserinterface.gui.GuiItem;
 
 /**
  * <p>
@@ -33,29 +29,36 @@ public class GuiClickEvent extends GuiEvent implements Cancellable
     private final ItemStack itemStack;
     private final ItemStack cursor;
     private final InventoryAction action;
+    private final int slot;
     private final GuiClickType type;
 
+    private final boolean insidePage;
     private boolean cancel;
 
-    public GuiClickEvent(@NotNull HumanEntity human, @NotNull GuiPage page, @NotNull ClickType clickType,
-                         @Nullable SlottedGuiItem item, @Nullable ItemStack itemStack, @Nullable ItemStack cursor,
-                         InventoryAction action, GuiClickType type, boolean outside)
+    public GuiClickEvent(@NotNull GuiContext context, @NotNull ClickType clickType,
+                         @Nullable GuiItem item, @Nullable ItemStack itemStack, @Nullable ItemStack cursor,
+                         InventoryAction action, GuiClickType type, int slot, boolean insidePage, boolean outside)
     {
-        super(human, page);
+        super(context);
         this.item = item;
         this.clickType = clickType;
         this.outside = outside;
         this.itemStack = itemStack;
         this.cursor = cursor;
         this.action = action;
+        this.slot = slot;
+        this.insidePage = insidePage;
         this.type = type;
     }
 
-    public Optional<GuiItem> getItem()
+    public @Nullable GuiItem getItem()
     {
-        if (item == null)
-            return Optional.empty();
-        return Optional.of(item);
+        return this.item;
+    }
+
+    public int getSlot()
+    {
+        return slot;
     }
 
     @Nullable
@@ -83,12 +86,17 @@ public class GuiClickEvent extends GuiEvent implements Cancellable
     @NotNull
     public ClickType getClick()
     {
-        return clickType;
+        return this.clickType;
     }
 
     public boolean isOutside()
     {
-        return outside;
+        return this.outside;
+    }
+
+    public boolean isInsidePage()
+    {
+        return this.insidePage;
     }
 
     @NotNull
@@ -101,7 +109,7 @@ public class GuiClickEvent extends GuiEvent implements Cancellable
     @Override
     public boolean isCancelled()
     {
-        return cancel;
+        return this.cancel;
     }
 
     @Override

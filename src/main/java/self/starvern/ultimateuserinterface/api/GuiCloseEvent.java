@@ -1,17 +1,16 @@
 package self.starvern.ultimateuserinterface.api;
 
-import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
-import self.starvern.ultimateuserinterface.lib.GuiPage;
+import self.starvern.ultimateuserinterface.context.GuiContext;
 
 public class GuiCloseEvent extends GuiEvent
 {
     private static final HandlerList handlers = new HandlerList();
 
-    public GuiCloseEvent(@NotNull HumanEntity human, @NotNull GuiPage page)
+    public GuiCloseEvent(@NotNull GuiContext context)
     {
-        super(human, page);
+        super(context);
     }
 
     @NotNull

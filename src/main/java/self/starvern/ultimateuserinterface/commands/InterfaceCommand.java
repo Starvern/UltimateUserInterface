@@ -1,16 +1,15 @@
 package self.starvern.ultimateuserinterface.commands;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 import self.starvern.ultimateuserinterface.UUI;
-import self.starvern.ultimateuserinterface.lib.Gui;
-import self.starvern.ultimateuserinterface.macros.Macro;
-import self.starvern.ultimateuserinterface.managers.LocaleKey;
+import self.starvern.ultimateuserinterface.gui.Gui;
 
 public class InterfaceCommand
 {
@@ -24,43 +23,15 @@ public class InterfaceCommand
                         )
                         .executes(ctx -> manageReload(ctx, api))
                 )
-                .then(Commands.literal("list")
-                        .executes(ctx -> listMacros(ctx, api)))
-                .then(Commands.argument("gui", new GuiCommandArgument(api))
+                .then(Commands.argument("gui", StringArgumentType.word())
                         .requires(src -> src.getExecutor() instanceof Player)
                         .executes(ctx -> manageGui(ctx, api))
-                )
-                .then(Commands.literal("test")
-                        .executes(ctx -> testLocale(ctx, api)));
+                );
     }
-
-    private static int testLocale(CommandContext<CommandSourceStack> ctx, UUI api)
-    {
-        for (LocaleKey key : LocaleKey.values())
-        {
-            Component msg = api.getLocaleManager().getEntry(key).getComponent();
-            ctx.getSource().getSender().sendMessage(msg);
-        }
-        return Command.SINGLE_SUCCESS;
-    }
-
-    private static int listMacros(CommandContext<CommandSourceStack> ctx, UUI api)
-    {
-        for (Macro macro : api.getMacroManager().getMacros())
-        {
-            ctx.getSource().getSender().sendMessage(Component.text(macro.toString()));
-        }
-        return Command.SINGLE_SUCCESS;
-    }
-
     private static int manageReload(CommandContext<CommandSourceStack> ctx, UUI api)
     {
         api.getPlugin().load();
-        ctx.getSource().getSender().sendMessage(
-                api.getLocaleManager()
-                        .getEntry(LocaleKey.PLUGIN_RELOAD)
-                        .getComponent()
-        );
+        ctx.getSource().getSender().sendMessage("Reloaded!");
         return Command.SINGLE_SUCCESS;
     }
 
@@ -69,63 +40,19 @@ public class InterfaceCommand
         if (!(ctx.getSource().getSender() instanceof Player player))
             return Command.SINGLE_SUCCESS;
 
-        Gui gui = ctx.getArgument("gui", Gui.class);
+        String guiName = ctx.getArgument("gui", String.class);
 
-        if (gui.getPermission() != null && !player.hasPermission(gui.getPermission()))
+        @Nullable Gui gui = api.getGuiManager().instantiateGui(guiName);
+
+        if (gui == null || gui.getPermission() != null && !player.hasPermission(gui.getPermission()))
         {
-            player.sendMessage(
-                    api.getLocaleManager()
-                            .getEntry(LocaleKey.NO_PERMISSION)
-                            .getComponent()
-            );
+            player.sendMessage("Invalid / bad gui or no permission!");
             return Command.SINGLE_SUCCESS;
         }
 
-        gui.loadPages(player);
-        gui.open(player);
+        api.getContextManager().add(api.getGuiManager().openGui(gui, player));
+        player.sendMessage("Opening gui...");
 
         return Command.SINGLE_SUCCESS;
     }
-
-    /*
-    TODO: FULLY IMPLEMENT
-
-    @Override
-    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
-                             @NotNull String[] args)
-    {
-        GuiPage page = guiOptional.get().getPage(0);
-        page.loadArguments();
-
-        for (int i = 0; i < page.getArguments().size(); i++)
-        {
-            GuiArgument argument = page.getArguments().get(i);
-            String value = argument.getDefaultValue();
-
-            if (args.length <= i+1 && argument.isRequired())
-            {
-                player.sendMessage("Specify argument: " + argument.getId());
-                return false;
-            }
-
-            if (args.length > i+1)
-                value = args[i+1];
-
-            argument.setValue(PlaceholderAPIHook.parse(player, page.getProperties().parsePropertyPlaceholders(value)));
-
-            try
-            {
-                GuiProperty<?> property = argument.asProperty();
-                page.getProperties().setProperty(property, true);
-            }
-            catch (NumberFormatException exception)
-            {
-                player.sendMessage("Invalid argument: " + argument.getId() + ", required type: " + argument.getType());
-                return false;
-            }
-        }
-
-        page.open(player);
-        return true;
-    } */
 }

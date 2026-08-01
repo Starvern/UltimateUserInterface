@@ -1,7 +1,7 @@
 name: UltimateUserInterface
 version: '${version}'
 main: self.starvern.ultimateuserinterface.UUIPlugin
-api-version: "1.21"
+api-version: "26.1"
 authors:
   - Starvern
 description: An advanced GUI management system for ease-of-use.

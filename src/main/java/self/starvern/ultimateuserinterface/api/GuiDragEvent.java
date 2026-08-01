@@ -1,13 +1,13 @@
 package self.starvern.ultimateuserinterface.api;
 
-import org.bukkit.entity.HumanEntity;
+import com.google.common.collect.ImmutableList;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.inventory.DragType;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
-import self.starvern.ultimateuserinterface.lib.GuiPage;
-import self.starvern.ultimateuserinterface.lib.SlottedGuiItem;
+import self.starvern.ultimateuserinterface.context.GuiContext;
+import self.starvern.ultimateuserinterface.gui.GuiItem;
 
 import java.util.List;
 import java.util.Map;
@@ -23,8 +23,7 @@ public class GuiDragEvent extends GuiEvent implements Cancellable
 {
     private static final HandlerList handlers = new HandlerList();
 
-    private final List<SlottedGuiItem> items;
-
+    private final List<GuiItem> items;
     private final DragType dragType;
     private final ItemStack oldCursor;
     private final ItemStack newCursor;
@@ -32,11 +31,11 @@ public class GuiDragEvent extends GuiEvent implements Cancellable
 
     private boolean cancel;
 
-    public GuiDragEvent(@NotNull HumanEntity human, @NotNull GuiPage page, @NotNull DragType dragType,
-                        @NotNull List<SlottedGuiItem> items, Map<Integer, ItemStack> newItems, ItemStack oldCursor,
+    public GuiDragEvent(@NotNull GuiContext context, @NotNull DragType dragType,
+                        @NotNull List<GuiItem> items, Map<Integer, ItemStack> newItems, ItemStack oldCursor,
                         ItemStack newCursor)
     {
-        super(human, page);
+        super(context);
         this.items = items;
         this.newItems = newItems;
         this.dragType = dragType;
@@ -48,9 +47,9 @@ public class GuiDragEvent extends GuiEvent implements Cancellable
      * @return All GuiItems in which were changed during this event.
      * @since 0.4.2
      */
-    public List<SlottedGuiItem> getItems()
+    public List<GuiItem> getItems()
     {
-        return this.items;
+        return ImmutableList.copyOf(this.items);
     }
 
     public DragType getDragType()
@@ -70,7 +69,7 @@ public class GuiDragEvent extends GuiEvent implements Cancellable
 
     public void setCursor(ItemStack itemStack)
     {
-        super.getHuman().getItemOnCursor().setItemMeta(itemStack.getItemMeta());
+        super.getContext().getPlayer().getItemOnCursor().setItemMeta(itemStack.getItemMeta());
     }
 
     public Map<Integer, ItemStack> getNewItems()

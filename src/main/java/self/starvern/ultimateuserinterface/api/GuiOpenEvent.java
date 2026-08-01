@@ -1,10 +1,9 @@
 package self.starvern.ultimateuserinterface.api;
 
-import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
-import self.starvern.ultimateuserinterface.lib.GuiPage;
+import self.starvern.ultimateuserinterface.context.GuiContext;
 
 public class GuiOpenEvent extends GuiEvent implements Cancellable
 {
@@ -12,9 +11,9 @@ public class GuiOpenEvent extends GuiEvent implements Cancellable
 
     private boolean cancel = false;
 
-    public GuiOpenEvent(@NotNull HumanEntity human, @NotNull GuiPage page)
+    public GuiOpenEvent(@NotNull GuiContext context)
     {
-        super(human, page);
+        super(context);
     }
 
     @NotNull

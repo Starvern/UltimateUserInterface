@@ -4,5 +4,6 @@ public enum GuiClickType
 {
     PUT,
     TAKE,
-    SWAP
+    SWAP,
+    EMPTY
 }

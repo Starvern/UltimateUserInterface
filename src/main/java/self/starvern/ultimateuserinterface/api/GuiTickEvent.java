@@ -1,9 +1,8 @@
 package self.starvern.ultimateuserinterface.api;
 
-import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
-import self.starvern.ultimateuserinterface.lib.GuiPage;
+import self.starvern.ultimateuserinterface.context.GuiContext;
 
 /**
  * Runs every x ticks as specified by GuiPage#getTick
@@ -13,9 +12,9 @@ public class GuiTickEvent extends GuiEvent
 {
     private static final HandlerList handlers = new HandlerList();
 
-    public GuiTickEvent(@NotNull HumanEntity human, @NotNull GuiPage page)
+    public GuiTickEvent(@NotNull GuiContext context)
     {
-        super(human, page);
+        super(context);
     }
 
     @NotNull

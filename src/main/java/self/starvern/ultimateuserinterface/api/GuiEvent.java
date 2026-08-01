@@ -1,42 +1,25 @@
 package self.starvern.ultimateuserinterface.api;
 
-import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
-import self.starvern.ultimateuserinterface.lib.Gui;
-import self.starvern.ultimateuserinterface.lib.GuiPage;
+import self.starvern.ultimateuserinterface.context.GuiContext;
 
 public class GuiEvent extends Event
 {
     private static final HandlerList handlers = new HandlerList();
 
-    private final Gui gui;
-    private final GuiPage page;
-    private final HumanEntity human;
+    private final @NotNull GuiContext context;
 
-    public GuiEvent(@NotNull HumanEntity human, @NotNull GuiPage page)
+    public GuiEvent(@NotNull GuiContext context)
     {
-        this.gui = page.getGui();
-        this.page = page;
-        this.human = human;
+        this.context = context;
     }
 
     @NotNull
-    public Gui getGui()
+    public GuiContext getContext()
     {
-        return gui;
-    }
-
-    @NotNull
-    public GuiPage getPage()
-    {
-        return page;
-    }
-
-    public HumanEntity getHuman()
-    {
-        return human;
+        return this.context;
     }
 
     @NotNull

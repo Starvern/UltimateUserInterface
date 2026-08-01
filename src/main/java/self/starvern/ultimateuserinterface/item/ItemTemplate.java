@@ -1,118 +1,160 @@
 package self.starvern.ultimateuserinterface.item;
 
 import org.bukkit.Material;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.ItemStack;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import self.starvern.ultimateuserinterface.UUI;
-import self.starvern.ultimateuserinterface.item.data.ItemField;
-import self.starvern.ultimateuserinterface.item.data.ItemFieldType;
-import self.starvern.ultimateuserinterface.lib.*;
-import self.starvern.ultimateuserinterface.managers.ChatManager;
-import self.starvern.ultimateuserinterface.properties.GuiProperties;
-import self.starvern.ultimateuserinterface.properties.GuiProperty;
+import self.starvern.ultimateuserinterface.context.GuiContext;
+import self.starvern.ultimateuserinterface.item.field.ItemField;
+import self.starvern.ultimateuserinterface.item.property.ItemProperty;
+import self.starvern.ultimateuserinterface.macro.ActionTrigger;
+import self.starvern.ultimateuserinterface.macro.ActionType;
+import self.starvern.ultimateuserinterface.macro.GuiAction;
+import self.starvern.ultimateuserinterface.macro.Macro;
+import self.starvern.ultimateuserinterface.registry.FieldRegistry;
+import self.starvern.ultimateuserinterface.registry.MacroRegistry;
 
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * <p>
- *     Responsible for building {@link ItemStack}(s) from a config.
+ *     Responsible for building {@link ItemStack}(s) from the {@link FieldRegistry}
  * </p>
- * @since 0.7.0
+ * @since 0.8.0
  */
-public class ItemTemplate implements GuiBased
+public class ItemTemplate
 {
-    private final UUI api;
-    private final GuiItem item;
+    private final FieldRegistry fieldRegistry;
+    private final MacroRegistry macroRegistry;
     private final ConfigurationSection section;
 
-    public ItemTemplate(GuiItem item)
-    {
-        this.api = item.getApi();
-        this.item = item;
-        this.section = this.item.getSection();
+    public ItemTemplate(
+            FieldRegistry fieldRegistry,
+            MacroRegistry macroRegistry,
+            ConfigurationSection section
+    ) {
+        this.fieldRegistry = fieldRegistry;
+        this.macroRegistry = macroRegistry;
+        this.section = section;
     }
 
     /**
-     * @param player The {@link OfflinePlayer} to build for.
-     * @return A built {@link ItemStack}.
+     * @param context The {@link GuiContext} to build for.
+     * @return A built {@link ItemStack}, or null.
      * @since 0.7.0
      */
-    public ItemStack build(OfflinePlayer player)
+    public @Nullable ItemStack build(GuiContext context)
     {
-        ItemStack itemStack = ItemStack.of(Material.STONE);
+        ItemStack itemStack = ItemStack.of(Material.STONE); // default material
 
-        Set<String> keys = this.section.getKeys(false);
+        ConfigurationSection templateSection = this.section.getConfigurationSection("template");
 
-        GuiContext context = new GuiContext(
-                this.item,
-                player
-        );
-
-        for (ItemFieldType<?, ?> fieldType : this.api.getFieldManager().getFields())
+        if (!this.section.isConfigurationSection("template") || templateSection == null)
         {
-            if (!keys.contains(fieldType.getKey()))
-                continue;
-
-            ItemField<?, ?> field = fieldType.fillField(this, this.section);
-            itemStack = field.apply(itemStack, context);
+            context.getLogger().warning("No template found for item: " + this.section.getName());
+            return null;
         }
 
-        for (String key : this.section.getKeys(false))
-        {
-            @Nullable ItemFieldType<?, ?> fieldType = this.api.getFieldManager().getFieldByKey(key);
-            if (fieldType == null)
-                continue;
+        List<? extends ItemField<?>> fields = templateSection.getKeys(false).stream()
+                .map(key -> {
+                    @Nullable ItemField<?> field = this.fieldRegistry.createField(key, templateSection);
 
-            ItemField<?, ?> field = fieldType.fillField(this, this.section);
-            itemStack = field.apply(itemStack, context);
+                    if (field == null)
+                        context.getLogger().warning("Unknown/invalid field key: " + key);
+
+                    return field;
+                })
+                .filter(Objects::nonNull)
+                .sorted(Comparator.comparing(ItemField::getPriority))
+                .toList();
+
+        for (ItemField<?> field : fields)
+        {
+            @Nullable ItemProperty<?> property = this.fieldRegistry
+                    .transform(field, context);
+            if (property == null)
+                continue;
+            itemStack = property.apply(itemStack, context);
         }
 
         return itemStack;
     }
 
-    /**
-     * @param input The input to parse. (Property & Papi)
-     * @return The parsed input.
-     * @since 0.7.0
-     */
-    public String parseAllPlaceholders(@NotNull String input, OfflinePlayer player)
+    // ItemTemplate — new method, alongside or replacing build()
+    public List<? extends ItemProperty<?>> resolveProperties(GuiContext context)
     {
-        GuiProperties<GuiItem> itemProperties = this.item.getProperties();
-        GuiProperties<GuiPage> pageProperties = this.item.getPage().getProperties();
-        GuiProperties<GuiBased> newProps = new GuiProperties<>(this);
+        ConfigurationSection templateSection = this.section.getConfigurationSection("template");
 
-        for (GuiProperty<?> prop : pageProperties.getProperties())
-            newProps.setProperty(prop, true);
+        if (!this.section.isConfigurationSection("template") || templateSection == null)
+        {
+            context.getLogger().warning("No template found for item: " + this.section.getName());
+            return null;
+        }
 
-        for (GuiProperty<?> prop : itemProperties.getProperties())
-            newProps.setProperty(prop, true);
+        return templateSection.getKeys(false).stream()
+                .map(key -> {
+                    ItemField<?> field = this.fieldRegistry.createField(key, templateSection);
+                    if (field == null)
+                    {
+                        context.getLogger().warning("Unknown/invalid field key: " + key);
+                        return null;
+                    }
+                    return this.fieldRegistry.transform(field, context);
+                })
+                .filter(Objects::nonNull)
+                .toList();   // no sorting here — GuiItem will sort the merged set
+    }
 
-        return ChatManager.decolorize(newProps.parsePropertyPlaceholders(input, player));
+    public List<GuiAction> getActions()
+    {
+        List<GuiAction> actions = new ArrayList<>();
+        ConfigurationSection actionSection = this.section.getConfigurationSection("actions");
+        if (!this.section.isConfigurationSection("actions") || actionSection == null)
+            return actions;
+
+        for (String key : actionSection.getKeys(false))
+        {
+            @Nullable ActionType actionType = ActionType.match(key);
+            if (!actionSection.isList(key) || actionType == null)
+                continue;
+
+            ActionTrigger trigger = new ActionTrigger(actionType);
+
+            List<String> rawActions = actionSection.getStringList(key);
+            actions.addAll(buildActions(trigger, rawActions));
+        }
+
+        return actions;
     }
 
     /**
-     * @param input The inputs to parse.
-     * @return The parsed input.
-     * @since 0.7.0
+     * Checks if the given section can be turned into an {@link ItemTemplate}.
+     * @param section The {@link ConfigurationSection} to check.
+     * @return true, if the section contains the required keys.
+     * @since 0.8.0
      */
-    public List<String> parseAllPlaceholders(List<String> input, OfflinePlayer player)
+    public static boolean canTemplate(ConfigurationSection section)
     {
-        return input.stream().map(i -> this.parseAllPlaceholders(i, player)).toList();
+        return section.getKeys(false).contains("material");
     }
 
-    @Override
-    public Gui getGui()
+    private List<GuiAction> buildActions(ActionTrigger trigger, List<String> rawActions)
     {
-        return this.item.getGui();
-    }
+        List<GuiAction> actions = new ArrayList<>();
 
-    @Override
-    public ConfigurationSection getSection()
-    {
-        return this.section;
+        for (String rawAction : rawActions)
+        {
+            String[] args = rawAction.split(" ");
+            @Nullable Macro macro = this.macroRegistry.getMacro(args[0]);
+            if (macro == null)
+            {
+                macroRegistry.getLogger().warning("Unknown/invalid macro: " + args[0]);
+                continue;
+            }
+
+            actions.add(new GuiAction(macro, trigger, rawAction));
+        }
+
+        return actions;
     }
 }
